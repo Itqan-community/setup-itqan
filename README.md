@@ -1,5 +1,10 @@
 # setup-quran-pm
 
+[![Test](https://github.com/Itqan-community/setup-quran-pm/actions/workflows/test.yml/badge.svg)](https://github.com/Itqan-community/setup-quran-pm/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/Itqan-community/setup-quran-pm)](https://github.com/Itqan-community/setup-quran-pm/releases/latest)
+[![quran-pm](https://img.shields.io/github/v/release/Itqan-community/quran-pm?label=quran-pm)](https://github.com/Itqan-community/quran-pm)
+[![License: MIT](https://img.shields.io/github/license/Itqan-community/setup-quran-pm)](LICENSE)
+
 Install [quran-pm](https://github.com/Itqan-community/quran-pm), the Quran package manager
 (formerly itqan-cli), in a GitHub Actions workflow, then install your project's Quranic assets
 from [Fanar](https://cms.itqan.dev) with its `quran-assets.yaml` and `quran-assets.lock`.
