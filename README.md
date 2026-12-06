@@ -1,18 +1,18 @@
-# setup-itqan
+# setup-quran-pm
 
-Install the [itqan CLI](https://github.com/Itqan-community/itqan-cli) in a GitHub Actions
-workflow, then install your project's [Itqan](https://cms.itqan.dev) Quranic assets from its
-`itqan-assets.yaml` and `itqan-assets.lock`.
+Install [quran-pm](https://github.com/Itqan-community/quran-pm), the Quran package manager
+(formerly itqan-cli), in a GitHub Actions workflow, then install your project's Quranic assets
+from [Fanar](https://cms.itqan.dev) with its `quran-assets.yaml` and `quran-assets.lock`.
 
 ```yaml
 steps:
   - uses: actions/checkout@v7
-  - uses: itqan-community/setup-itqan@v1
-  - run: itqan install
+  - uses: itqan-community/setup-quran-pm@v1
+  - run: quran install
 ```
 
-The action downloads the standalone `itqan` binary for the runner from the
-[itqan-cli releases](https://github.com/Itqan-community/itqan-cli/releases), checks it against
+The action downloads the standalone `quran` binary for the runner from the
+[quran-pm releases](https://github.com/Itqan-community/quran-pm/releases), checks it against
 the release's `SHA256SUMS`, caches it and puts it on the `PATH`. It runs on Linux (x64, arm64),
 macOS (arm64, x64) and Windows (x64) runners, and needs no Python.
 
@@ -20,19 +20,19 @@ macOS (arm64, x64) and Windows (x64) runners, and needs no Python.
 
 | Input | Default | Description |
 |---|---|---|
-| `version` | `latest` | The itqan version to install, such as `0.1.3`. `latest` is the latest final release. |
-| `registry-url` | the public registry | Sets `ITQAN_REGISTRY_URL` for the rest of the job. |
-| `install` | `false` | Also run `itqan install`. |
-| `working-directory` | `.` | Where to run `itqan install`: the folder with `itqan-assets.yaml`. |
-| `api-key` | | An API key for `itqan install`. Needed only for assets that require access approval. |
+| `version` | `latest` | The quran-pm version to install, such as `0.10.0`. `latest` is the latest final release. |
+| `registry-url` | the public registry | Sets `QURAN_PM_REGISTRY_URL` (and the old `ITQAN_REGISTRY_URL`) for the rest of the job. |
+| `install` | `false` | Also run `quran install`. |
+| `working-directory` | `.` | Where to run `quran install`: the folder with `quran-assets.yaml`. |
+| `api-key` | | An API key for `quran install`. Needed only for assets that require access approval. |
 | `cache` | `true` | Cache the binary with `actions/cache`. |
 
 ## Outputs
 
 | Output | Description |
 |---|---|
-| `version` | The installed itqan version, such as `0.1.3`. |
-| `path` | The path to the `itqan` executable. |
+| `version` | The installed quran-pm version, such as `0.10.0`. |
+| `path` | The path to the `quran` executable. |
 | `cache-hit` | Whether the binary came from the cache. |
 
 ## Examples
@@ -40,27 +40,27 @@ macOS (arm64, x64) and Windows (x64) runners, and needs no Python.
 Pin the CLI and install in one step:
 
 ```yaml
-- uses: itqan-community/setup-itqan@v1
+- uses: itqan-community/setup-quran-pm@v1
   with:
-    version: 0.1.3
+    version: 0.10.0
     install: true
 ```
 
 Assets that need access approval need the API key of an account that was granted access. Store
-it as a repository secret and pass it as `api-key`, or as `ITQAN_API_KEY` to the steps that run
-`itqan`:
+it as a repository secret and pass it as `api-key`, or as `QURAN_PM_API_KEY` to the steps that run
+`quran`:
 
 ```yaml
-- uses: itqan-community/setup-itqan@v1
-- run: itqan install
+- uses: itqan-community/setup-quran-pm@v1
+- run: quran install
   env:
-    ITQAN_API_KEY: ${{ secrets.ITQAN_API_KEY }}
+    QURAN_PM_API_KEY: ${{ secrets.QURAN_PM_API_KEY }}
 ```
 
 A project in a subfolder:
 
 ```yaml
-- uses: itqan-community/setup-itqan@v1
+- uses: itqan-community/setup-quran-pm@v1
   with:
     install: true
     working-directory: apps/mobile
@@ -68,24 +68,32 @@ A project in a subfolder:
 
 ### Checking dependency update PRs
 
-`itqan install` uses the exact versions in `itqan-assets.lock`, so running it on a pull request
+`quran install` uses the exact versions in `quran-assets.lock`, so running it on a pull request
 that bumps an asset version checks that the new version resolves and downloads:
 
 ```yaml
 name: Assets
 on:
   pull_request:
-    paths: [itqan-assets.yaml, itqan-assets.lock]
+    paths: [quran-assets.yaml, quran-assets.lock]
 jobs:
   install:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: itqan-community/setup-itqan@v1
+      - uses: itqan-community/setup-quran-pm@v1
         with:
           install: true
-          api-key: ${{ secrets.ITQAN_API_KEY }}
+          api-key: ${{ secrets.QURAN_PM_API_KEY }}
 ```
+
+## Renamed from setup-itqan
+
+This action used to be `setup-itqan`, for itqan-cli. Old workflows keep working:
+`uses: itqan-community/setup-itqan@v1` redirects here, the `itqan` command is on the `PATH` next
+to `quran` (it prints a one-line note about the new name), `ITQAN_API_KEY` and
+`ITQAN_REGISTRY_URL` are still read, and versions before 0.10.0 (itqan-cli releases) still
+install. Projects that still have `itqan-assets.yaml` / `itqan-assets.lock` keep working too.
 
 ## Releasing
 
