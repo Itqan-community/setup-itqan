@@ -1,5 +1,5 @@
 name: Setup quran-pm
-description: Install quran-pm, the Quran package manager (formerly itqan-cli), and optionally run `quran install`.
+description: Install quran-pm, the Quran package manager (formerly itqan-cli), and optionally run `quran-pm install`.
 author: Itqan Community
 branding:
   icon: book-open
@@ -13,13 +13,13 @@ inputs:
     description: The Fanar registry to use. Sets `QURAN_PM_REGISTRY_URL` (and the old `ITQAN_REGISTRY_URL`) for the rest of the job. Defaults to the public registry.
     default: ""
   install:
-    description: Also run `quran install` in `working-directory`.
+    description: Also run `quran-pm install` in `working-directory`.
     default: "false"
   working-directory:
-    description: Where to run `quran install`, the folder with `quran-assets.yaml` (or the old `itqan-assets.yaml`).
+    description: Where to run `quran-pm install`, the folder with `quran-assets.yaml` (or the old `itqan-assets.yaml`).
     default: .
   api-key:
-    description: A Fanar API key for `quran install`, from a secret. Needed only for assets that require access approval. You can set `QURAN_PM_API_KEY` (or the old `ITQAN_API_KEY`) instead.
+    description: A Fanar API key for `quran-pm install`, from a secret. Needed only for assets that require access approval. You can set `QURAN_PM_API_KEY` (or the old `ITQAN_API_KEY`) instead.
     default: ""
   cache:
     description: Cache the downloaded binary with actions/cache.
@@ -30,7 +30,7 @@ outputs:
     description: The installed quran-pm version, such as `0.10.0`.
     value: ${{ steps.resolve.outputs.version }}
   path:
-    description: The path to the quran executable.
+    description: The path to the quran-pm executable.
     value: ${{ steps.resolve.outputs.binary }}
   cache-hit:
     description: Whether the binary came from the cache.

@@ -5,10 +5,11 @@
 #
 #   setup.sh resolve   reads VERSION, writes version, os, arch, dir and binary to $GITHUB_OUTPUT
 #   setup.sh download  reads VERSION, OS, ARCH and DIR; downloads the binary into DIR as
-#                      quran (quran.exe on Windows) after checking it against SHA256SUMS, and
-#                      also as itqan, the command's name before the rename from itqan-cli
+#                      quran-pm (quran-pm.exe on Windows) after checking it against SHA256SUMS,
+#                      plus copies named quran (the alias) and itqan (the name before the rename
+#                      from itqan-cli)
 #
-# Releases from 0.10.0 have quran-<version>-<platform> binaries; earlier ones (itqan-cli) have
+# Releases from 0.10.0 have quran-pm-<version>-<platform> binaries; earlier ones (itqan-cli) have
 # itqan-<version>-<platform>. Both are found.
 set -euo pipefail
 
@@ -53,7 +54,7 @@ resolve() {
     echo "os=$os"
     echo "arch=$arch"
     echo "dir=$RUNNER_TOOL_CACHE/quran-pm/$version/$arch"
-    echo "binary=$RUNNER_TOOL_CACHE/quran-pm/$version/$arch/quran$ext"
+    echo "binary=$RUNNER_TOOL_CACHE/quran-pm/$version/$arch/quran-pm$ext"
   } >> "$GITHUB_OUTPUT"
 }
 
@@ -68,8 +69,8 @@ sha256() {
 download() {
   local ext=""
   [ "$OS" = windows ] && ext=".exe"
-  local target="$DIR/quran$ext"
-  if [ -x "$target" ] && [ -x "$DIR/itqan$ext" ]; then
+  local target="$DIR/quran-pm$ext"
+  if [ -x "$target" ] && [ -x "$DIR/quran$ext" ] && [ -x "$DIR/itqan$ext" ]; then
     echo "quran-pm $VERSION is already in $DIR"
     return
   fi
@@ -80,12 +81,12 @@ download() {
   curl -fsSL --retry 5 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" \
     || fail "Could not download SHA256SUMS for quran-pm $VERSION. Is $VERSION a released version? See https://github.com/$REPO/releases"
   local name expected=""
-  for prefix in quran itqan; do
+  for prefix in quran-pm itqan; do
     name="$prefix-$VERSION-$OS-$ARCH$ext"
     expected="$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$tmp/SHA256SUMS")"
     [ -z "$expected" ] || break
   done
-  [ -n "$expected" ] || fail "quran-pm $VERSION has no quran-$VERSION-$OS-$ARCH$ext binary"
+  [ -n "$expected" ] || fail "quran-pm $VERSION has no quran-pm-$VERSION-$OS-$ARCH$ext binary"
 
   echo "Downloading $base/$name"
   curl -fsSL --retry 5 -o "$tmp/$name" "$base/$name" || fail "Could not download $name"
@@ -96,8 +97,9 @@ download() {
   mkdir -p "$DIR"
   chmod +x "$tmp/$name"
   mv "$tmp/$name" "$target"
-  # The old command name, for workflows that still run `itqan`; run under it, quran-pm prints a
-  # one-line rename notice.
+  # The alias, and the old command name for workflows that still run `itqan` (run under it,
+  # quran-pm prints a one-line rename notice).
+  cp "$target" "$DIR/quran$ext"
   cp "$target" "$DIR/itqan$ext"
   rm -rf "$tmp"
 }
