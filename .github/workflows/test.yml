@@ -41,7 +41,8 @@ jobs:
           set -x
           if [ "${{ matrix.version }}" != latest ]; then test "$VERSION" = "${{ matrix.version }}"; fi
           # Releases before 0.10.0 (itqan-cli) call themselves itqan.
-          name=quran; case "$VERSION" in 0.[0-9].*) name=itqan ;; esac
+          name=quran-pm; case "$VERSION" in 0.[0-9].*) name=itqan ;; esac
+          test "$(quran-pm --version)" = "$name, version $VERSION"
           test "$(quran --version)" = "$name, version $VERSION"
           test "$("$BINARY" --version)" = "$name, version $VERSION"
           test "$(itqan --version 2>/dev/null)" = "$name, version $VERSION"
@@ -50,7 +51,7 @@ jobs:
           echo "cache-hit: $CACHE_HIT"
 
       - name: Create a manifest
-        run: mkdir project && cd project && quran init
+        run: mkdir project && cd project && quran-pm init
 
       - name: Install with the action
         uses: ./
