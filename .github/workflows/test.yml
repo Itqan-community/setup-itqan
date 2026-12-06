@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "0 6 * * 1"  # weekly, to catch a new itqan release breaking the action
+    - cron: "0 6 * * 1"  # weekly, to catch a new quran-pm release breaking the action
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - id: itqan
+      - id: setup
         uses: ./
         with:
           version: ${{ matrix.version }}
@@ -34,19 +34,23 @@ jobs:
 
       - name: Check the outputs and PATH
         env:
-          VERSION: ${{ steps.itqan.outputs.version }}
-          BINARY: ${{ steps.itqan.outputs.path }}
-          CACHE_HIT: ${{ steps.itqan.outputs.cache-hit }}
+          VERSION: ${{ steps.setup.outputs.version }}
+          BINARY: ${{ steps.setup.outputs.path }}
+          CACHE_HIT: ${{ steps.setup.outputs.cache-hit }}
         run: |
           set -x
           if [ "${{ matrix.version }}" != latest ]; then test "$VERSION" = "${{ matrix.version }}"; fi
-          test "$(itqan --version)" = "itqan, version $VERSION"
-          test "$("$BINARY" --version)" = "itqan, version $VERSION"
+          # Releases before 0.10.0 (itqan-cli) call themselves itqan.
+          name=quran; case "$VERSION" in 0.[0-9].*) name=itqan ;; esac
+          test "$(quran --version)" = "$name, version $VERSION"
+          test "$("$BINARY" --version)" = "$name, version $VERSION"
+          test "$(itqan --version 2>/dev/null)" = "$name, version $VERSION"
+          test "$QURAN_PM_REGISTRY_URL" = https://api.cms.itqan.dev
           test "$ITQAN_REGISTRY_URL" = https://api.cms.itqan.dev
           echo "cache-hit: $CACHE_HIT"
 
       - name: Create a manifest
-        run: mkdir project && cd project && itqan init
+        run: mkdir project && cd project && quran init
 
       - name: Install with the action
         uses: ./
@@ -56,16 +60,18 @@ jobs:
           working-directory: project
 
       - name: Check the assets were installed
-        run: test -f project/itqan-assets.lock && find project -maxdepth 2
+        run: |
+          # quran-pm writes quran-assets.lock; versions before 0.10.0 wrote itqan-assets.lock.
+          { test -f project/quran-assets.lock || test -f project/itqan-assets.lock; } && find project -maxdepth 2
 
   bad-version:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - id: itqan
+      - id: setup
         uses: ./
         continue-on-error: true
         with:
           version: 0.0.0
       - name: Check it failed
-        run: test "${{ steps.itqan.outcome }}" = failure
+        run: test "${{ steps.setup.outcome }}" = failure

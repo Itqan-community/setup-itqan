@@ -1,6 +1,6 @@
 name: Move the major tag
 
-# Publishing release v1.2.3 points the v1 tag at it, so `uses: itqan-community/setup-itqan@v1`
+# Publishing release v1.2.3 points the v1 tag at it, so `uses: itqan-community/setup-quran-pm@v1`
 # gets the latest v1.x.y. See RELEASING in README.md.
 on:
   release:
