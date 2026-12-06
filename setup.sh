@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2153  # VERSION, OS, ARCH and DIR come from action.yml
-# Steps of the setup-itqan action (action.yml). Runs in bash on every runner OS, Git Bash on
+# Steps of the setup-quran-pm action (action.yml). Runs in bash on every runner OS, Git Bash on
 # Windows.
 #
 #   setup.sh resolve   reads VERSION, writes version, os, arch, dir and binary to $GITHUB_OUTPUT
 #   setup.sh download  reads VERSION, OS, ARCH and DIR; downloads the binary into DIR as
-#                      itqan (itqan.exe on Windows) after checking it against SHA256SUMS
+#                      quran (quran.exe on Windows) after checking it against SHA256SUMS, and
+#                      also as itqan, the command's name before the rename from itqan-cli
+#
+# Releases from 0.10.0 have quran-<version>-<platform> binaries; earlier ones (itqan-cli) have
+# itqan-<version>-<platform>. Both are found.
 set -euo pipefail
 
-REPO="${ITQAN_CLI_REPO:-Itqan-community/itqan-cli}"
+REPO="${QURAN_PM_REPO:-${ITQAN_CLI_REPO:-Itqan-community/quran-pm}}"
 
 fail() {
   echo "::error::$1"
@@ -23,9 +27,9 @@ resolve() {
     # page it points to is slow to render and sometimes times out.
     local url
     url="$(curl -fsS --retry 5 -o /dev/null -w '%{redirect_url}' "https://github.com/$REPO/releases/latest")" \
-      || fail "Could not look up the latest itqan release"
+      || fail "Could not look up the latest quran-pm release"
     version="${url##*/tag/v}"
-    [ "$version" != "$url" ] || fail "Could not read the latest itqan version from $url"
+    [ "$version" != "$url" ] || fail "Could not read the latest quran-pm version from $url"
   fi
 
   local os arch ext=""
@@ -33,23 +37,23 @@ resolve() {
     Linux) os=linux ;;
     macOS) os=macos ;;
     Windows) os=windows; ext=".exe" ;;
-    *) fail "setup-itqan doesn't support $RUNNER_OS runners" ;;
+    *) fail "setup-quran-pm doesn't support $RUNNER_OS runners" ;;
   esac
   case "$RUNNER_ARCH" in
     X64) arch=x86_64 ;;
     ARM64) arch=arm64 ;;
-    *) fail "setup-itqan doesn't support $RUNNER_ARCH runners" ;;
+    *) fail "setup-quran-pm doesn't support $RUNNER_ARCH runners" ;;
   esac
   if [ "$os-$arch" = windows-arm64 ]; then
-    fail "itqan has no Windows arm64 binary; use an x64 Windows runner"
+    fail "quran-pm has no Windows arm64 binary; use an x64 Windows runner"
   fi
 
   {
     echo "version=$version"
     echo "os=$os"
     echo "arch=$arch"
-    echo "dir=$RUNNER_TOOL_CACHE/itqan/$version/$arch"
-    echo "binary=$RUNNER_TOOL_CACHE/itqan/$version/$arch/itqan$ext"
+    echo "dir=$RUNNER_TOOL_CACHE/quran-pm/$version/$arch"
+    echo "binary=$RUNNER_TOOL_CACHE/quran-pm/$version/$arch/quran$ext"
   } >> "$GITHUB_OUTPUT"
 }
 
@@ -64,10 +68,9 @@ sha256() {
 download() {
   local ext=""
   [ "$OS" = windows ] && ext=".exe"
-  local name="itqan-$VERSION-$OS-$ARCH$ext"
-  local target="$DIR/itqan$ext"
-  if [ -x "$target" ]; then
-    echo "itqan $VERSION is already in $DIR"
+  local target="$DIR/quran$ext"
+  if [ -x "$target" ] && [ -x "$DIR/itqan$ext" ]; then
+    echo "quran-pm $VERSION is already in $DIR"
     return
   fi
 
@@ -75,10 +78,14 @@ download() {
   local tmp
   tmp="$(mktemp -d)"
   curl -fsSL --retry 5 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" \
-    || fail "Could not download SHA256SUMS for itqan $VERSION. Is $VERSION a released version? See https://github.com/$REPO/releases"
-  local expected
-  expected="$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$tmp/SHA256SUMS")"
-  [ -n "$expected" ] || fail "itqan $VERSION has no $name binary"
+    || fail "Could not download SHA256SUMS for quran-pm $VERSION. Is $VERSION a released version? See https://github.com/$REPO/releases"
+  local name expected=""
+  for prefix in quran itqan; do
+    name="$prefix-$VERSION-$OS-$ARCH$ext"
+    expected="$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$tmp/SHA256SUMS")"
+    [ -z "$expected" ] || break
+  done
+  [ -n "$expected" ] || fail "quran-pm $VERSION has no quran-$VERSION-$OS-$ARCH$ext binary"
 
   echo "Downloading $base/$name"
   curl -fsSL --retry 5 -o "$tmp/$name" "$base/$name" || fail "Could not download $name"
@@ -89,6 +96,9 @@ download() {
   mkdir -p "$DIR"
   chmod +x "$tmp/$name"
   mv "$tmp/$name" "$target"
+  # The old command name, for workflows that still run `itqan`; run under it, quran-pm prints a
+  # one-line rename notice.
+  cp "$target" "$DIR/itqan$ext"
   rm -rf "$tmp"
 }
 

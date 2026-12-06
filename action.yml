@@ -1,5 +1,5 @@
-name: Setup Itqan CLI
-description: Install the itqan CLI, which installs and pins Itqan Quranic assets, and optionally run `itqan install`.
+name: Setup quran-pm
+description: Install quran-pm, the Quran package manager (formerly itqan-cli), and optionally run `quran install`.
 author: Itqan Community
 branding:
   icon: book-open
@@ -7,19 +7,19 @@ branding:
 
 inputs:
   version:
-    description: The itqan version to install, such as `0.1.3`, or `latest` for the latest release.
+    description: The quran-pm version to install, such as `0.10.0`, or `latest` for the latest release.
     default: latest
   registry-url:
-    description: The Itqan registry to use. Sets `ITQAN_REGISTRY_URL` for the rest of the job. Defaults to the public registry.
+    description: The Fanar registry to use. Sets `QURAN_PM_REGISTRY_URL` (and the old `ITQAN_REGISTRY_URL`) for the rest of the job. Defaults to the public registry.
     default: ""
   install:
-    description: Also run `itqan install` in `working-directory`.
+    description: Also run `quran install` in `working-directory`.
     default: "false"
   working-directory:
-    description: Where to run `itqan install`, the folder with `itqan-assets.yaml`.
+    description: Where to run `quran install`, the folder with `quran-assets.yaml` (or the old `itqan-assets.yaml`).
     default: .
   api-key:
-    description: An Itqan API key for `itqan install`, from a secret. Needed only for assets that require access approval. You can set `ITQAN_API_KEY` instead.
+    description: A Fanar API key for `quran install`, from a secret. Needed only for assets that require access approval. You can set `QURAN_PM_API_KEY` (or the old `ITQAN_API_KEY`) instead.
     default: ""
   cache:
     description: Cache the downloaded binary with actions/cache.
@@ -27,10 +27,10 @@ inputs:
 
 outputs:
   version:
-    description: The installed itqan version, such as `0.1.3`.
+    description: The installed quran-pm version, such as `0.10.0`.
     value: ${{ steps.resolve.outputs.version }}
   path:
-    description: The path to the itqan executable.
+    description: The path to the quran executable.
     value: ${{ steps.resolve.outputs.binary }}
   cache-hit:
     description: Whether the binary came from the cache.
@@ -50,7 +50,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ steps.resolve.outputs.dir }}
-        key: setup-itqan-${{ steps.resolve.outputs.version }}-${{ steps.resolve.outputs.os }}-${{ steps.resolve.outputs.arch }}
+        key: setup-quran-pm-${{ steps.resolve.outputs.version }}-${{ steps.resolve.outputs.os }}-${{ steps.resolve.outputs.arch }}
 
     - shell: bash
       env:
@@ -66,7 +66,10 @@ runs:
       shell: bash
       env:
         REGISTRY_URL: ${{ inputs.registry-url }}
-      run: echo "ITQAN_REGISTRY_URL=$REGISTRY_URL" >> "$GITHUB_ENV"
+      # Both names: quran-pm reads QURAN_PM_*, versions before 0.10.0 only ITQAN_*.
+      run: |
+        echo "QURAN_PM_REGISTRY_URL=$REGISTRY_URL" >> "$GITHUB_ENV"
+        echo "ITQAN_REGISTRY_URL=$REGISTRY_URL" >> "$GITHUB_ENV"
 
     - shell: bash
       env:
@@ -77,6 +80,7 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        ITQAN_API_KEY: ${{ inputs.api-key || env.ITQAN_API_KEY }}
+        QURAN_PM_API_KEY: ${{ inputs.api-key || env.QURAN_PM_API_KEY || env.ITQAN_API_KEY }}
+        ITQAN_API_KEY: ${{ inputs.api-key || env.QURAN_PM_API_KEY || env.ITQAN_API_KEY }}
         BINARY: ${{ steps.resolve.outputs.binary }}
       run: '"$BINARY" install'
